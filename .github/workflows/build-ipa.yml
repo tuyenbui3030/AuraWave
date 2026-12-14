@@ -1,0 +1,70 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          if command -v xcpretty >/dev/null 2>&1; then PRETTY="xcpretty"; else PRETTY="cat"; fi
+          xcodebuild \
+            -project AuraWave.xcodeproj \
+            -scheme AuraWave \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/AuraWave.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | $PRETTY
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          rm -rf Payload AuraWave-unsigned.ipa
+          mkdir Payload
+          cp -R build/AuraWave.xcarchive/Products/Applications/AuraWave.app Payload/
+          zip -qry AuraWave-unsigned.ipa Payload
+          ls -lh AuraWave-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: AuraWave-ipa
+          path: AuraWave-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AuraWave-unsigned.ipa
+          generate_release_notes: true
