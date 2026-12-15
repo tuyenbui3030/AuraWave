@@ -10,19 +10,28 @@ struct AuraOrbView: View {
     let symbolName: String
     var size: CGFloat = 216
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .title3) private var symbolSize: CGFloat = 20
+
+    /// True only while the orb should actually move.
+    private var isAnimating: Bool {
+        isPlaying && !reduceMotion && scenePhase == .active
+    }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isPlaying)) { context in
-            let elapsed = isPlaying ? context.date.timeIntervalSinceReferenceDate : 0.0
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { context in
+            let elapsed = isAnimating ? context.date.timeIntervalSinceReferenceDate : 0.0
             orbCanvas(elapsed: elapsed)
         }
         .frame(width: size + 56, height: size + 56)
-        .animation(.easeInOut(duration: 0.45), value: isPlaying)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: isPlaying)
     }
 
     @ViewBuilder
     private func orbCanvas(elapsed: TimeInterval) -> some View {
-        let breath = isPlaying ? (1.0 + 0.045 * sin(elapsed * 1.4)) : 1.0
-        let rotationDegrees = isPlaying ? (elapsed * 14.0).truncatingRemainder(dividingBy: 360.0) : 0.0
+        let breath = isAnimating ? (1.0 + 0.045 * sin(elapsed * 1.4)) : 1.0
+        let rotationDegrees = isAnimating ? (elapsed * 14.0).truncatingRemainder(dividingBy: 360.0) : 0.0
         let primary = AuraTheme.primaryColor(from: gradientHexes)
         let secondary = AuraTheme.secondaryColor(from: gradientHexes)
 
@@ -56,9 +65,9 @@ struct AuraOrbView: View {
         ZStack {
             ForEach(0..<3, id: \.self) { index in
                 let offset = Double(index) / 3.0
-                let cycle = isPlaying ? ((elapsed * 0.28 + offset).truncatingRemainder(dividingBy: 1.0)) : (0.2 + offset * 0.55)
+                let cycle = isAnimating ? ((elapsed * 0.28 + offset).truncatingRemainder(dividingBy: 1.0)) : (0.2 + offset * 0.55)
                 let ringScale = 0.78 + cycle * 0.52
-                let ringOpacity = isPlaying ? max(0.0, (1.0 - cycle) * 0.42) : (0.14 - Double(index) * 0.035)
+                let ringOpacity = isAnimating ? max(0.0, (1.0 - cycle) * 0.42) : (0.14 - Double(index) * 0.035)
 
                 Circle()
                     .strokeBorder(
@@ -141,17 +150,21 @@ struct AuraOrbView: View {
     private func centerReadout(secondary: Color) -> some View {
         VStack(spacing: 6) {
             Image(systemName: symbolName)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(size: symbolSize, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(0.92))
 
             if isBrainwaveEnabled {
                 Text(AuraFormat.formatFrequency(frequencyHz))
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(.system(.title3, design: .rounded).weight(.bold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(AuraTheme.textPrimary)
 
                 Text(bandName)
                     .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
@@ -166,6 +179,8 @@ struct AuraOrbView: View {
             } else {
                 Text("Tự nhiên")
                     .font(.headline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(AuraTheme.textPrimary)
 
                 Text("Tắt sóng não")

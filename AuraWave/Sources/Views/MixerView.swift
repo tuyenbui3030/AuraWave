@@ -2,24 +2,33 @@ import SwiftUI
 
 struct MixerView: View {
     @EnvironmentObject var player: AudioPlayerViewModel
+    @Environment(\.isPresented) private var isPresented
+    @Environment(\.dismiss) private var dismiss
 
     @State private var showingSaveSheet = false
-    @State private var isBrainwaveExpanded = true
+    @State private var isBrainwaveExpanded = false
+
+    private let tileColumns: [GridItem] = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 18) {
-                quickActionHeader
+                compactHeader
                 masterVolumeCard
+                ForEach(SoundLayerCategory.allCases) { category in
+                    soundSection(for: category)
+                }
                 brainwaveCard
-                natureLayersSection
             }
             .padding(.horizontal, 16)
             .padding(.top, 10)
             .padding(.bottom, 20)
         }
         .auraBackground(accentHexes: player.activeMode.gradientHexes)
-        .navigationTitle("Bộ trộn âm thanh")
+        .navigationTitle("Bộ trộn")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbarBackground(AuraTheme.tabBarBackground.opacity(0.95), for: .tabBar)
@@ -29,20 +38,28 @@ struct MixerView: View {
                 Button("Đặt lại") {
                     player.resetCurrentMode()
                 }
+                .frame(minWidth: 44, minHeight: 44)
                 .foregroundStyle(AuraTheme.textSecondary)
+                .accessibilityLabel("Đặt lại chế độ hiện tại")
             }
 
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
                     showingSaveSheet = true
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "bookmark.fill")
-                            .font(.caption)
-                        Text("Lưu")
-                            .font(.subheadline.weight(.semibold))
+                    Label("Lưu", systemImage: "bookmark.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .foregroundStyle(AuraTheme.accentSecondary)
+                }
+
+                if isPresented {
+                    Button("Xong") {
+                        dismiss()
                     }
-                    .foregroundStyle(AuraTheme.accentSecondary)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .foregroundStyle(AuraTheme.textPrimary)
                 }
             }
         }
@@ -52,57 +69,27 @@ struct MixerView: View {
         }
     }
 
-    private var quickActionHeader: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(player.activeTitle)
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-                    .lineLimit(1)
+    // MARK: - Header & master volume
 
-                Text(
-                    player.brainwave.isEnabled
-                        ? "\(player.activeLayerCount) lớp thiên nhiên • \(player.brainwave.band.displayName) \(AuraFormat.formatFrequency(player.currentEffectiveBeatHz))"
-                        : "\(player.activeLayerCount) lớp thiên nhiên • Tắt sóng não"
-                )
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundStyle(AuraTheme.textSecondary)
+    private var compactHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(player.activeTitle)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(AuraTheme.textPrimary)
                 .lineLimit(1)
-            }
 
-            Spacer()
-
-            Button {
-                showingSaveSheet = true
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.caption.weight(.semibold))
-                    Text("Lưu bản phối")
-                        .font(.caption.weight(.semibold))
-                }
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(AuraTheme.accentGradient))
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                player.resetCurrentMode()
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Color.white.opacity(0.09)))
-                    .overlay(Circle().strokeBorder(AuraTheme.cardBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Đặt lại chế độ hiện tại")
+            Text(
+                player.brainwave.isEnabled
+                    ? "\(player.activeLayerCount) lớp âm • \(player.brainwave.band.displayName) \(AuraFormat.formatFrequency(player.currentEffectiveBeatHz))"
+                    : "\(player.activeLayerCount) lớp âm • Tắt sóng não"
+            )
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(AuraTheme.textSecondary)
+            .lineLimit(1)
         }
-        .glassCard(cornerRadius: 18, padding: 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var masterVolumeCard: some View {
@@ -127,9 +114,49 @@ struct MixerView: View {
 
             Slider(value: masterBinding, in: 0.0...1.0)
                 .tint(AuraTheme.accentSecondary)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Âm lượng tổng")
         }
         .glassCard(cornerRadius: 20, padding: 16)
     }
+
+    // MARK: - Ambient sounds
+
+    @ViewBuilder
+    private func soundSection(for category: SoundLayerCategory) -> some View {
+        let items = player.layers.filter { $0.kind.category == category }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(category.displayName)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(AuraTheme.textPrimary)
+
+                    Spacer()
+
+                    let onCount = items.filter(\.isEnabled).count
+                    if onCount > 0 {
+                        Text("\(onCount) đang bật")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(AuraTheme.textSecondary)
+                    }
+                }
+
+                LazyVGrid(columns: tileColumns, spacing: 10) {
+                    ForEach(items) { layer in
+                        SoundTile(
+                            layer: layer,
+                            onToggle: { player.setLayerEnabled(layer.kind, !layer.isEnabled) },
+                            onVolumeChange: { player.setLayerVolume(layer.kind, $0) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Brainwave
 
     private var brainwaveCard: some View {
         let enabledBinding = Binding<Bool>(
@@ -154,10 +181,10 @@ struct MixerView: View {
                         ZStack {
                             Circle()
                                 .fill(bandAccent.opacity(0.24))
-                                .frame(width: 38, height: 38)
+                                .frame(width: 40, height: 40)
 
                             Image(systemName: "waveform.path.ecg")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(bandAccent)
                         }
 
@@ -180,15 +207,21 @@ struct MixerView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(AuraTheme.textMuted)
                             .padding(.leading, 2)
+
+                        Spacer(minLength: 0)
                     }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Tần số sóng não")
+                .accessibilityValue(isBrainwaveExpanded ? "Đang mở" : "Đang thu gọn")
+                .accessibilityHint("Nhấn đúp để mở hoặc thu gọn")
 
-                Spacer()
-
-                Toggle("", isOn: enabledBinding)
+                Toggle("Bật sóng não", isOn: enabledBinding)
                     .labelsHidden()
                     .tint(bandAccent)
+                    .frame(minWidth: 52, minHeight: 44)
             }
 
             if isBrainwaveExpanded {
@@ -204,13 +237,22 @@ struct MixerView: View {
                     }
 
                     beatFrequencySlider(accent: bandAccent)
-                    carrierFrequencySlider(accent: bandAccent)
                     brainwaveVolumeSlider(accent: bandAccent)
 
-                    Divider()
-                        .overlay(AuraTheme.cardBorder)
+                    DisclosureGroup("Nâng cao") {
+                        VStack(alignment: .leading, spacing: 16) {
+                            carrierFrequencySlider(accent: bandAccent)
 
-                    frequencyRampSection(accent: bandAccent)
+                            Divider()
+                                .overlay(AuraTheme.cardBorder)
+
+                            frequencyRampSection(accent: bandAccent)
+                        }
+                        .padding(.top, 12)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuraTheme.textPrimary)
+                    .tint(AuraTheme.accentSecondary)
                 }
                 .opacity(player.brainwave.isEnabled ? 1.0 : 0.45)
                 .disabled(!player.brainwave.isEnabled)
@@ -265,6 +307,9 @@ struct MixerView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
             }
@@ -273,6 +318,7 @@ struct MixerView: View {
                 Circle()
                     .fill(Color(hex: player.brainwave.band.accentHex))
                     .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
 
                 Text("\(player.brainwave.band.displayName): \(player.brainwave.band.purposeLabel)")
                     .font(.caption)
@@ -536,126 +582,85 @@ struct MixerView: View {
             }
         }
     }
-
-    private var natureLayersSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Âm thanh thiên nhiên")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-
-                Spacer()
-
-                Text("\(player.activeLayerCount)/\(player.layers.count) đang bật")
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(AuraTheme.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.white.opacity(0.08)))
-            }
-
-            VStack(spacing: 12) {
-                ForEach(player.layers) { layer in
-                    SoundLayerRow(
-                        layer: layer,
-                        onToggle: { enabled in
-                            player.setLayerEnabled(layer.kind, enabled)
-                        },
-                        onVolumeChange: { volume in
-                            player.setLayerVolume(layer.kind, volume)
-                        }
-                    )
-                }
-            }
-        }
-    }
 }
 
-private struct SoundLayerRow: View {
+private struct SoundTile: View {
     let layer: SoundLayerState
-    let onToggle: (Bool) -> Void
+    let onToggle: () -> Void
     let onVolumeChange: (Double) -> Void
 
-    private var layerAccent: Color {
-        Color(hex: layer.kind.accentHex)
-    }
+    @ScaledMetric(relativeTo: .body) private var iconCircle: CGFloat = 44
+
+    private var accent: Color { Color(hex: layer.kind.accentHex) }
 
     var body: some View {
-        let enabledBinding = Binding<Bool>(
-            get: { layer.isEnabled },
-            set: { onToggle($0) }
-        )
-
         let volumeBinding = Binding<Double>(
             get: { layer.volume },
             set: { onVolumeChange($0) }
         )
 
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                Button {
-                    onToggle(!layer.isEnabled)
-                } label: {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: onToggle) {
+                VStack(alignment: .leading, spacing: 8) {
                     ZStack {
                         Circle()
-                            .fill(
-                                layer.isEnabled
-                                    ? layerAccent.opacity(0.28)
-                                    : Color.white.opacity(0.07)
-                            )
-                            .frame(width: 42, height: 42)
+                            .fill(layer.isEnabled ? accent.opacity(0.28) : Color.white.opacity(0.07))
+                            .frame(width: iconCircle, height: iconCircle)
                             .overlay(
-                                Circle()
-                                    .strokeBorder(
-                                        layer.isEnabled ? layerAccent.opacity(0.75) : AuraTheme.cardBorder,
-                                        lineWidth: 1.2
-                                    )
+                                Circle().strokeBorder(
+                                    layer.isEnabled ? accent.opacity(0.75) : AuraTheme.cardBorder,
+                                    lineWidth: 1.2
+                                )
                             )
 
                         Image(systemName: layer.kind.symbolName)
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(layer.isEnabled ? layerAccent : AuraTheme.textMuted)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(layer.isEnabled ? accent : AuraTheme.textMuted)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(layer.kind.displayName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(layer.isEnabled ? AuraTheme.textPrimary : AuraTheme.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        Text(layer.kind.subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(AuraTheme.textMuted)
+                            .lineLimit(1)
                     }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Bật hoặc tắt \(layer.kind.displayName)")
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(layer.kind.displayName)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(layer.isEnabled ? AuraTheme.textPrimary : AuraTheme.textSecondary)
-
-                    Text(layer.kind.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(AuraTheme.textMuted)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                Toggle("", isOn: enabledBinding)
-                    .labelsHidden()
-                    .tint(layerAccent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(layer.kind.displayName)
+            .accessibilityValue(layer.isEnabled ? "Bật, \(AuraFormat.formatPercent(layer.volume))" : "Tắt")
+            .accessibilityAddTraits(layer.isEnabled ? .isSelected : [])
 
-            HStack(spacing: 10) {
-                Slider(value: volumeBinding, in: 0.0...1.0)
-                    .tint(layerAccent)
-                    .opacity(layer.isEnabled ? 1.0 : 0.45)
+            if layer.isEnabled {
+                HStack(spacing: 6) {
+                    Slider(value: volumeBinding, in: 0.0...1.0)
+                        .tint(accent)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Âm lượng \(layer.kind.displayName)")
 
-                Text(layer.isEnabled ? AuraFormat.formatPercent(layer.volume) : "Tắt")
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(layer.isEnabled ? layerAccent : AuraTheme.textMuted)
-                    .frame(width: 42, alignment: .trailing)
+                    Text(AuraFormat.formatPercent(layer.volume))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                        .frame(minWidth: 34, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
             }
         }
+        .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
         .glassCard(
             cornerRadius: 18,
-            padding: 14,
+            padding: 12,
             fillColor: layer.isEnabled ? AuraTheme.cardFillElevated : AuraTheme.cardFill,
-            strokeColor: layer.isEnabled ? layerAccent.opacity(0.40) : AuraTheme.cardBorder
+            strokeColor: layer.isEnabled ? accent.opacity(0.45) : AuraTheme.cardBorder
         )
     }
 }

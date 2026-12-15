@@ -48,6 +48,17 @@ extension Color {
     }
 }
 
+extension Color {
+    /// Returns the color blended toward black by `amount` (0 = unchanged, 1 = black).
+    func darkened(by amount: Double) -> Color {
+        let ui = UIColor(self)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard ui.getRed(&r, green: &g, blue: &b, alpha: &a) else { return self }
+        let f = CGFloat(1.0 - min(max(amount, 0.0), 1.0))
+        return Color(.sRGB, red: Double(r * f), green: Double(g * f), blue: Double(b * f), opacity: Double(a))
+    }
+}
+
 enum AuraTheme {
     static let backgroundTop = Color(hex: "070A17")
     static let backgroundMid = Color(hex: "0E1229")
@@ -109,6 +120,23 @@ enum AuraTheme {
             colors = [accent, accentSecondary]
         }
         return LinearGradient(colors: colors, startPoint: startPoint, endPoint: endPoint)
+    }
+}
+
+extension AuraTheme {
+    /// Mode gradient darkened for use as a full-screen background.
+    static func darkenedModeGradient(
+        from hexes: [String],
+        amount: Double = 0.5,
+        startPoint: UnitPoint = .top,
+        endPoint: UnitPoint = .bottom
+    ) -> LinearGradient {
+        let base: [String] = hexes.count >= 2 ? hexes : ["1E1B4B", "4338CA"]
+        return LinearGradient(
+            colors: base.map { Color(hex: $0).darkened(by: amount) },
+            startPoint: startPoint,
+            endPoint: endPoint
+        )
     }
 }
 
@@ -180,6 +208,12 @@ extension View {
                 strokeColor: strokeColor
             )
         )
+    }
+
+    /// Guarantees a hit area of at least 44x44 pt.
+    func minTapTarget() -> some View {
+        frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     func auraBackground(accentHexes: [String] = []) -> some View {

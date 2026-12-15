@@ -1,11 +1,13 @@
 # AuraWave
 
-**AuraWave** is a zero-backend, 100% on-device iOS ambient soundscape and brainwave frequency mixer built with SwiftUI and real-time `AVAudioEngine` DSP synthesis. Every sound layer and brainwave tone is procedurally generated on the fly—no bundled MP3 files, no accounts, no network calls, and zero third-party dependencies.
+**AuraWave** is a zero-backend, 100% on-device iOS ambient soundscape and brainwave frequency mixer built with SwiftUI and `AVAudioEngine`. Nature ambience comes from 15 bundled, seamlessly looping field recordings; brainwave tones and colored noise are synthesized in real time. No accounts, no network calls, zero third-party dependencies.
 
 ## Features
 
 - **6 One-Tap Contextual Modes** — Sleep (*Ngủ sâu*), Reading (*Đọc sách*), Deep Focus (*Tập trung*), Meditation (*Thiền định*), Relax (*Thư giãn*), and Power Nap (*Chợp mắt*), paired with a time-of-day smart recommendation.
-- **8-Layer Real-Time Ambient Mixer** — Independently toggle and balance 8 procedurally synthesized soundscapes: Rain, Wind, Ocean Waves, Campfire, Stream, Night Forest, Pink Noise, and Brown Noise.
+- **17-Layer Ambient Mixer** — 15 real recordings (light rain, rain on window, heavy rain, thunderstorm, wind, wind in trees, ocean waves, river, birds, night crickets, campfire, café, wind chimes, train, vinyl crackle) plus synthesized pink and brown noise, grouped by category in a tile grid with per-layer volume. Loops are gapless (streamed from disk with `AVAudioPlayerNode`) and loudness-matched.
+- **Full-Screen Player** — Animated aura orb, one-tap sleep timer using each mode's recommended duration (+15 min / cancel), quick access to the mixer; opened from the mini player on every tab.
+- **Accessible by Design** — Dynamic Type, Reduce Motion support, 44 pt touch targets, first-run onboarding with headphone tips and safety notice, dedicated Settings screen.
 - **Brainwave Frequency Generator** — Synthesize Delta, Theta, Alpha, Beta, and Gamma bands with adjustable beat and carrier frequencies. Supports **Binaural Beats** (with automatic headphone detection), speaker-friendly **Isochronic Tones**, and automatic **Frequency Ramp** transitions (such as an Alpha → Delta descent for sleep).
 - **Background Audio & Lock Screen Controls** — Runs seamlessly in the background (`AVAudioSession` `.playback`, `UIBackgroundModes: audio`) with Lock Screen & Control Center playback controls (`MPNowPlayingInfoCenter`, `MPRemoteCommandCenter`), plus an optional **Mix with other apps** (`mixWithOthers`) mode to layer ambient soundscapes over Spotify, YouTube, podcasts, or audiobooks.
 - **Sleep & Pomodoro Focus Timers** — Configurable sleep timer (15–90 minutes or custom duration) with smooth fade-out, alongside a built-in Pomodoro focus timer with gentle synthesized chime transitions.
@@ -30,11 +32,14 @@
 ```text
 AuraWave/
 ├── project.yml
+├── SOUND_CREDITS.md
+├── tools/audio/                    # loop + loudness processing scripts (ffmpeg)
 ├── .github/workflows/build-ipa.yml
 └── AuraWave/
     ├── Info.plist
     ├── Resources/
-    │   └── Assets.xcassets/
+    │   ├── Assets.xcassets/
+    │   └── Sounds/              # 15 seamless .m4a loops
     └── Sources/
         ├── App/
         │   └── AuraWaveApp.swift
@@ -45,7 +50,8 @@ AuraWave/
         │   ├── SavedMix.swift
         │   └── SessionModels.swift
         ├── Services/
-        │   ├── SoundSynthesizerEngine.swift
+        │   ├── SoundSynthesizerEngine.swift   # tones, noise, chime + ambient players
+        │   ├── AmbientLoopPlayer.swift        # gapless streamed loop per recording
         │   ├── NowPlayingController.swift
         │   ├── MixStorageService.swift
         │   └── AudioPlayerViewModel.swift
@@ -53,6 +59,9 @@ AuraWave/
             ├── Theme.swift
             ├── ContentView.swift
             ├── ModesView.swift
+            ├── PlayerView.swift
+            ├── OnboardingView.swift
+            ├── SettingsView.swift
             ├── MixerView.swift
             ├── TimerView.swift
             ├── LibraryStatsView.swift
@@ -61,6 +70,10 @@ AuraWave/
                 ├── AuraOrbView.swift
                 └── MiniPlayerBar.swift
 ```
+
+## Sound Credits
+
+Ambient recordings come from the open-source projects [Moodist](https://github.com/remvze/moodist) and [Blanket](https://github.com/rafaelmardojai/blanket) (CC0, public domain or Pixabay Content License — no attribution required). Per-file sources and processing details: [`SOUND_CREDITS.md`](SOUND_CREDITS.md). Re-processing scripts: `tools/audio/`.
 
 ## CI / Automated Builds
 

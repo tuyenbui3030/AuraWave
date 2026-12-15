@@ -4,6 +4,9 @@ struct SaveMixSheet: View {
     @EnvironmentObject var player: AudioPlayerViewModel
     @Environment(\.dismiss) private var dismiss
 
+    @ScaledMetric(relativeTo: .title2) private var previewIconSize: CGFloat = 56
+    @ScaledMetric(relativeTo: .body) private var symbolCellHeight: CGFloat = 52
+
     @State private var mixName: String = ""
     @State private var selectedSymbol: String = SavedMix.availableSymbols.first ?? "waveform"
 
@@ -43,6 +46,7 @@ struct SaveMixSheet: View {
                     Button("Hủy") {
                         dismiss()
                     }
+                    .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(AuraTheme.textSecondary)
                 }
 
@@ -52,6 +56,7 @@ struct SaveMixSheet: View {
                         dismiss()
                     }
                     .font(.headline.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(trimmedName.isEmpty ? AuraTheme.textMuted : AuraTheme.accentSecondary)
                     .disabled(trimmedName.isEmpty)
                 }
@@ -65,10 +70,10 @@ struct SaveMixSheet: View {
             ZStack {
                 Circle()
                     .fill(AuraTheme.accentGradient)
-                    .frame(width: 56, height: 56)
+                    .frame(width: previewIconSize, height: previewIconSize)
 
                 Image(systemName: selectedSymbol)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(Color.white)
             }
 
@@ -104,6 +109,7 @@ struct SaveMixSheet: View {
                 .foregroundStyle(AuraTheme.textPrimary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
+                .frame(minHeight: 44)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(Color.white.opacity(0.08))
@@ -129,10 +135,9 @@ struct SaveMixSheet: View {
                         selectedSymbol = symbol
                     } label: {
                         Image(systemName: symbol)
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
+                            .frame(maxWidth: .infinity, minHeight: max(symbolCellHeight, 44))
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     .fill(isSelected ? AuraTheme.accent.opacity(0.36) : Color.white.opacity(0.07))
@@ -146,6 +151,9 @@ struct SaveMixSheet: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("Biểu tượng \(symbol)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
         }
@@ -206,7 +214,7 @@ struct SaveMixSheet: View {
                             Image(systemName: layer.kind.symbolName)
                                 .font(.caption)
                                 .foregroundStyle(Color(hex: layer.kind.accentHex))
-                                .frame(width: 18)
+                                .frame(minWidth: 18)
 
                             Text(layer.kind.displayName)
                                 .font(.caption.weight(.medium))

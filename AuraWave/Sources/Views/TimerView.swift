@@ -22,6 +22,10 @@ struct TimerView: View {
     @State private var selectedSegment: TimerSegment = .sleep
     @State private var selectedSleepMinutes: Int = 30
 
+    @ScaledMetric(relativeTo: .largeTitle) private var ringScaled: CGFloat = 224
+
+    private var ringSize: CGFloat { min(ringScaled, 300) }
+
     private let sleepPresets: [Int] = [15, 30, 45, 60, 90]
 
     var body: some View {
@@ -39,6 +43,11 @@ struct TimerView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 22)
+        }
+        .onAppear {
+            if !player.isSleepTimerActive {
+                selectedSleepMinutes = min(max(player.recommendedTimerMinutes, 5), 180)
+            }
         }
         .auraBackground(accentHexes: player.activeMode.gradientHexes)
         .navigationTitle("Hẹn giờ")
@@ -90,7 +99,7 @@ struct TimerView: View {
             ZStack {
                 Circle()
                     .stroke(Color.white.opacity(0.10), lineWidth: 14)
-                    .frame(width: 224, height: 224)
+                    .frame(width: ringSize, height: ringSize)
 
                 Circle()
                     .trim(from: 0, to: CGFloat(sleepProgress))
@@ -106,7 +115,7 @@ struct TimerView: View {
                         style: StrokeStyle(lineWidth: 14, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .frame(width: 224, height: 224)
+                    .frame(width: ringSize, height: ringSize)
                     .opacity(player.isSleepTimerActive ? 1.0 : 0.42)
                     .animation(.easeInOut(duration: 0.35), value: sleepProgress)
 
@@ -116,7 +125,9 @@ struct TimerView: View {
                         .foregroundStyle(AuraTheme.accentSecondary)
 
                     Text(AuraFormat.formatDuration(seconds: sleepDisplayedSeconds))
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .monospacedDigit()
                         .foregroundStyle(AuraTheme.textPrimary)
 
@@ -161,6 +172,7 @@ struct TimerView: View {
                             .foregroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
+                            .frame(minHeight: 44)
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(isSelected ? AuraTheme.accent.opacity(0.45) : Color.white.opacity(0.07))
@@ -231,7 +243,7 @@ struct TimerView: View {
                     }
                     .foregroundStyle(AuraTheme.danger)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 50)
+                    .frame(minHeight: 50)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AuraTheme.danger.opacity(0.16))
@@ -250,7 +262,7 @@ struct TimerView: View {
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(Color.white)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .frame(minHeight: 50)
                         .background(
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(AuraTheme.accentGradient)
@@ -269,7 +281,7 @@ struct TimerView: View {
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AuraTheme.accentGradient)
@@ -339,7 +351,7 @@ struct TimerView: View {
             ZStack {
                 Circle()
                     .stroke(Color.white.opacity(0.10), lineWidth: 14)
-                    .frame(width: 224, height: 224)
+                    .frame(width: ringSize, height: ringSize)
 
                 Circle()
                     .trim(from: 0, to: CGFloat(pomodoroProgress))
@@ -352,13 +364,14 @@ struct TimerView: View {
                         style: StrokeStyle(lineWidth: 14, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .frame(width: 224, height: 224)
+                    .frame(width: ringSize, height: ringSize)
                     .opacity(player.isPomodoroActive ? 1.0 : 0.45)
                     .animation(.easeInOut(duration: 0.35), value: pomodoroProgress)
 
                 VStack(spacing: 6) {
                     Text(player.pomodoroPhase.displayName)
                         .font(.caption.weight(.bold))
+                        .lineLimit(1)
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
@@ -366,7 +379,9 @@ struct TimerView: View {
                         .overlay(Capsule().strokeBorder(pomodoroPhaseAccent.opacity(0.7), lineWidth: 1))
 
                     Text(AuraFormat.formatDuration(seconds: pomodoroDisplayedSeconds))
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .monospacedDigit()
                         .foregroundStyle(AuraTheme.textPrimary)
 
@@ -410,7 +425,7 @@ struct TimerView: View {
                     }
                     .foregroundStyle(AuraTheme.danger)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 50)
+                    .frame(minHeight: 50)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AuraTheme.danger.opacity(0.16))
@@ -433,7 +448,7 @@ struct TimerView: View {
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 50)
+                    .frame(minHeight: 50)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AuraTheme.accentGradient)
@@ -452,7 +467,7 @@ struct TimerView: View {
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AuraTheme.accentGradient)

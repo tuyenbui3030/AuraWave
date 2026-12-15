@@ -3,6 +3,14 @@ import SwiftUI
 struct MiniPlayerBar: View {
     @EnvironmentObject var player: AudioPlayerViewModel
 
+    /// Called when the body of the bar (not its buttons) is tapped.
+    var onOpenPlayer: () -> Void = {}
+
+    @ScaledMetric(relativeTo: .body) private var badgeSize: CGFloat = 42
+    @ScaledMetric(relativeTo: .body) private var badgeIconSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .body) private var playIconSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .body) private var nextIconSize: CGFloat = 14
+
     private var activeSymbol: String {
         if let mixName = player.activeMixName,
            let matchedMix = player.savedMixes.first(where: { $0.name == mixName }) {
@@ -29,18 +37,28 @@ struct MiniPlayerBar: View {
             return "\(player.brainwave.band.displayName) • \(AuraFormat.formatFrequency(player.currentEffectiveBeatHz))"
         }
 
-        return "\(player.activeLayerCount) lớp âm thanh tự nhiên"
+        return "\(player.activeLayerCount) lớp âm thanh"
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            iconBadge
-            titleAndStatus
-            Spacer(minLength: 4)
+        HStack(spacing: 8) {
+            // Tappable body: opens the full-screen player.
+            Button(action: onOpenPlayer) {
+                HStack(spacing: 12) {
+                    iconBadge
+                    titleAndStatus
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Mở trình phát")
+
             controlsRow
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(Color(hex: "141836").opacity(0.94))
@@ -69,10 +87,10 @@ struct MiniPlayerBar: View {
         ZStack {
             Circle()
                 .fill(AuraTheme.modeGradient(from: player.activeMode.gradientHexes))
-                .frame(width: 42, height: 42)
+                .frame(width: badgeSize, height: badgeSize)
 
             Image(systemName: activeSymbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: badgeIconSize, weight: .semibold))
                 .foregroundStyle(Color.white)
         }
     }
@@ -109,18 +127,19 @@ struct MiniPlayerBar: View {
     }
 
     private var controlsRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             Button {
                 player.togglePlayPause()
             } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: playIconSize, weight: .bold))
                     .foregroundStyle(Color.white)
-                    .frame(width: 38, height: 38)
+                    .frame(width: 44, height: 44)
                     .background(
                         Circle()
                             .fill(AuraTheme.accentGradient)
                     )
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "Tạm dừng" : "Phát")
@@ -129,13 +148,10 @@ struct MiniPlayerBar: View {
                 player.nextMode()
             } label: {
                 Image(systemName: "forward.end.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: nextIconSize, weight: .semibold))
                     .foregroundStyle(AuraTheme.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .background(
-                        Circle()
-                            .fill(Color.white.opacity(0.09))
-                    )
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Chế độ tiếp theo")

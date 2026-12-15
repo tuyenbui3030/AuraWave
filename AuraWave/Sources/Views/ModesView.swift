@@ -8,13 +8,10 @@ struct ModesView: View {
         GridItem(.flexible(), spacing: 14)
     ]
 
-    private var activeSymbol: String {
-        if let mixName = player.activeMixName,
-           let matchedMix = player.savedMixes.first(where: { $0.name == mixName }) {
-            return matchedMix.symbolName
-        }
-        return player.activeMode.symbolName
-    }
+    @ScaledMetric(relativeTo: .headline) private var recIconSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .headline) private var recBadgeSize: CGFloat = 50
+    @ScaledMetric(relativeTo: .subheadline) private var mixIconSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .subheadline) private var mixBadgeSize: CGFloat = 36
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -24,7 +21,6 @@ struct ModesView: View {
                 }
 
                 headerSection
-                heroOrbSection
                 recommendedBannerSection
 
                 if !player.savedMixes.isEmpty {
@@ -67,6 +63,7 @@ struct ModesView: View {
                     .foregroundStyle(AuraTheme.textSecondary)
                     .padding(6)
                     .background(Circle().fill(Color.white.opacity(0.08)))
+                    .minTapTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Đóng thông báo lỗi")
@@ -124,157 +121,6 @@ struct ModesView: View {
         )
     }
 
-    private var heroOrbSection: some View {
-        VStack(spacing: 14) {
-            Button {
-                player.togglePlayPause()
-            } label: {
-                AuraOrbView(
-                    isPlaying: player.isPlaying,
-                    gradientHexes: player.activeMode.gradientHexes,
-                    bandName: player.brainwave.band.displayName,
-                    frequencyHz: player.currentEffectiveBeatHz,
-                    isBrainwaveEnabled: player.brainwave.isEnabled,
-                    symbolName: activeSymbol,
-                    size: 204
-                )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(player.isPlaying ? "Tạm dừng phát âm thanh" : "Phát âm thanh")
-
-            VStack(spacing: 5) {
-                Text(player.activeTitle)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-                    .multilineTextAlignment(.center)
-
-                Text(player.activeSubtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AuraTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .padding(.horizontal, 12)
-            }
-
-            heroStatusPills
-            heroPlaybackControls
-        }
-        .frame(maxWidth: .infinity)
-        .glassCard(
-            cornerRadius: 28,
-            padding: 18,
-            fillColor: Color.white.opacity(0.05),
-            strokeColor: AuraTheme.cardBorder
-        )
-    }
-
-    private var heroStatusPills: some View {
-        HStack(spacing: 8) {
-            statusPill(
-                icon: "square.stack.3d.up.fill",
-                text: "\(player.activeLayerCount) lớp âm",
-                tint: AuraTheme.accent
-            )
-
-            if player.isSleepTimerActive, let remaining = player.sleepTimerRemainingSeconds {
-                Button {
-                    player.cancelSleepTimer()
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "moon.zzz.fill")
-                            .font(.caption2)
-                        Text(AuraFormat.formatDuration(seconds: remaining))
-                            .font(.caption.weight(.semibold))
-                            .monospacedDigit()
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption2)
-                            .opacity(0.75)
-                    }
-                    .foregroundStyle(AuraTheme.accentSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(AuraTheme.accentSecondary.opacity(0.16)))
-                    .overlay(Capsule().strokeBorder(AuraTheme.accentSecondary.opacity(0.35), lineWidth: 0.8))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Hủy hẹn giờ ngủ")
-            } else if player.isPomodoroActive {
-                statusPill(
-                    icon: "timer",
-                    text: "\(player.pomodoroPhase.displayName) \(AuraFormat.formatDuration(seconds: player.pomodoroRemainingSeconds))",
-                    tint: AuraTheme.success
-                )
-            }
-        }
-    }
-
-    private func statusPill(icon: String, text: String, tint: Color) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon)
-                .font(.caption2)
-                .foregroundStyle(tint)
-            Text(text)
-                .font(.caption.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(AuraTheme.textSecondary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(Color.white.opacity(0.07)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8))
-    }
-
-    private var heroPlaybackControls: some View {
-        HStack(spacing: 18) {
-            Button {
-                player.previousMode()
-            } label: {
-                Image(systemName: "backward.end.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.white.opacity(0.09)))
-                    .overlay(Circle().strokeBorder(AuraTheme.cardBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chế độ trước")
-
-            Button {
-                player.togglePlayPause()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .bold))
-                    Text(player.isPlaying ? "Tạm dừng" : "Phát ngay")
-                        .font(.headline.weight(.semibold))
-                }
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 28)
-                .frame(height: 48)
-                .background(
-                    Capsule()
-                        .fill(AuraTheme.accentGradient)
-                )
-                .shadow(color: AuraTheme.accent.opacity(0.42), radius: 14, x: 0, y: 6)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                player.nextMode()
-            } label: {
-                Image(systemName: "forward.end.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AuraTheme.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.white.opacity(0.09)))
-                    .overlay(Circle().strokeBorder(AuraTheme.cardBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chế độ tiếp theo")
-        }
-        .padding(.top, 4)
-    }
-
     private var recommendedBannerSection: some View {
         let recommended = player.recommendedMode
         let isCurrentlyActive = player.activeMixName == nil && player.activeMode.id == recommended.id
@@ -286,10 +132,10 @@ struct ModesView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(AuraTheme.modeGradient(from: recommended.gradientHexes))
-                        .frame(width: 50, height: 50)
+                        .frame(width: recBadgeSize, height: recBadgeSize)
 
                     Image(systemName: recommended.symbolName)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: recIconSize, weight: .semibold))
                         .foregroundStyle(Color.white)
                 }
 
@@ -386,10 +232,10 @@ struct ModesView: View {
                                     endPoint: .bottomTrailing
                                 )
                         )
-                        .frame(width: 36, height: 36)
+                        .frame(width: mixBadgeSize, height: mixBadgeSize)
 
                     Image(systemName: mix.symbolName)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: mixIconSize, weight: .semibold))
                         .foregroundStyle(Color.white)
                 }
 
@@ -411,6 +257,7 @@ struct ModesView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
+            .frame(minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(isSelected ? AuraTheme.accent.opacity(0.22) : AuraTheme.cardFill)
@@ -454,6 +301,10 @@ private struct SoundModeCard: View {
     let isPlaying: Bool
     let onTap: () -> Void
 
+    @ScaledMetric(relativeTo: .headline) private var iconSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .headline) private var iconBadge: CGFloat = 40
+    @ScaledMetric(relativeTo: .caption) private var stateIconSize: CGFloat = 15
+
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 10) {
@@ -461,10 +312,10 @@ private struct SoundModeCard: View {
                     ZStack {
                         Circle()
                             .fill(Color.white.opacity(0.18))
-                            .frame(width: 40, height: 40)
+                            .frame(width: iconBadge, height: iconBadge)
 
                         Image(systemName: mode.symbolName)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.system(size: iconSize, weight: .semibold))
                             .foregroundStyle(Color.white)
                     }
 
@@ -472,7 +323,7 @@ private struct SoundModeCard: View {
 
                     if isSelected {
                         Image(systemName: isPlaying ? "waveform" : "checkmark.circle.fill")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.system(size: stateIconSize, weight: .bold))
                             .foregroundStyle(Color.white)
                             .padding(6)
                             .background(Circle().fill(Color.white.opacity(0.22)))
@@ -518,7 +369,6 @@ private struct SoundModeCard: View {
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(AuraTheme.modeGradient(from: mode.gradientHexes))
-                    .opacity(isSelected ? 0.96 : 0.78)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -537,5 +387,6 @@ private struct SoundModeCard: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

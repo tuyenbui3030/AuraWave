@@ -4,7 +4,9 @@ import Charts
 struct LibraryStatsView: View {
     @EnvironmentObject var player: AudioPlayerViewModel
 
-    @State private var showingClearHistoryAlert = false
+    @State private var showingSettings = false
+    @State private var mixPendingDelete: SavedMix?
+    @ScaledMetric(relativeTo: .largeTitle) private var emptyIconSize: CGFloat = 32
 
     private var hasListeningData: Bool {
         player.last7DaysStats.contains { $0.totalMinutes > 0.0 }
@@ -15,25 +17,51 @@ struct LibraryStatsView: View {
             VStack(alignment: .leading, spacing: 22) {
                 statsSection
                 savedMixesSection
-                settingsSection
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 22)
         }
         .auraBackground(accentHexes: player.activeMode.gradientHexes)
-        .navigationTitle("Thống kê & Thư viện")
+        .navigationTitle("Thư viện")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbarBackground(AuraTheme.tabBarBackground.opacity(0.95), for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .alert("Xóa lịch sử nghe?", isPresented: $showingClearHistoryAlert) {
-            Button("Hủy", role: .cancel) {}
-            Button("Xóa lịch sử", role: .destructive) {
-                player.clearListeningHistory()
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .foregroundStyle(AuraTheme.textPrimary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Cài đặt")
             }
-        } message: {
-            Text("Toàn bộ thống kê số phút nghe, chuỗi ngày và các phiên nghe đã lưu sẽ bị xóa vĩnh viễn.")
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
+                .environmentObject(player)
+        }
+        .confirmationDialog(
+            "Xóa bản phối “\(mixPendingDelete?.name ?? "")”?",
+            isPresented: Binding<Bool>(
+                get: { mixPendingDelete != nil },
+                set: { if !$0 { mixPendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Xóa", role: .destructive) {
+                if let mix = mixPendingDelete {
+                    player.deleteSavedMix(mix)
+                }
+                mixPendingDelete = nil
+            }
+            Button("Hủy", role: .cancel) {
+                mixPendingDelete = nil
+            }
         }
     }
 
@@ -125,7 +153,7 @@ struct LibraryStatsView: View {
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "chart.bar.xaxis")
-                        .font(.system(size: 32, weight: .light))
+                        .font(.system(size: emptyIconSize, weight: .light))
                         .foregroundStyle(AuraTheme.accent.opacity(0.8))
 
                     Text("Chưa có dữ liệu nghe trong 7 ngày")
@@ -167,14 +195,14 @@ struct LibraryStatsView: View {
             if player.savedMixes.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 28, weight: .light))
+                        .font(.system(size: emptyIconSize, weight: .light))
                         .foregroundStyle(AuraTheme.accentSecondary.opacity(0.85))
 
                     Text("Chưa có bản phối nào")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AuraTheme.textPrimary)
 
-                    Text("Tùy chỉnh lớp âm thanh thiên nhiên và sóng não trong tab Bộ trộn, sau đó nhấn Lưu bản phối để mở lại nhanh.")
+                    Text("Tùy chỉnh các lớp âm thanh và sóng não trong tab Bộ trộn, sau đó nhấn Lưu bản phối để mở lại nhanh.")
                         .font(.caption)
                         .foregroundStyle(AuraTheme.textSecondary)
                         .multilineTextAlignment(.center)
@@ -192,113 +220,12 @@ struct LibraryStatsView: View {
                                 player.loadSavedMix(mix, autoPlay: true)
                             },
                             onDelete: {
-                                player.deleteSavedMix(mix)
+                                mixPendingDelete = mix
                             }
                         )
                     }
                 }
             }
-        }
-    }
-
-    // MARK: - Audio Settings
-
-    private var settingsSection: some View {
-        let mixWithOthersBinding = Binding<Bool>(
-            get: { player.mixWithOtherApps },
-            set: { player.updateMixWithOtherApps($0) }
-        )
-
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Cài đặt âm thanh")
-                .font(.headline.weight(.bold))
-                .foregroundStyle(AuraTheme.textPrimary)
-
-            VStack(alignment: .leading, spacing: 14) {
-                Toggle(isOn: mixWithOthersBinding) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Trộn với ứng dụng khác")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AuraTheme.textPrimary)
-                        Text("Phát song song với Spotify, YouTube, sách nói")
-                            .font(.caption)
-                            .foregroundStyle(AuraTheme.textSecondary)
-                    }
-                }
-                .tint(AuraTheme.accent)
-
-                Divider()
-                    .overlay(AuraTheme.cardBorder)
-
-                Toggle(isOn: $player.autoSwitchIsochronicOnSpeaker) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Tự chuyển Isochronic khi dùng loa ngoài")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AuraTheme.textPrimary)
-                        Text("Giữ hiệu quả sóng não khi không kết nối tai nghe")
-                            .font(.caption)
-                            .foregroundStyle(AuraTheme.textSecondary)
-                    }
-                }
-                .tint(AuraTheme.accent)
-
-                Divider()
-                    .overlay(AuraTheme.cardBorder)
-
-                Toggle(isOn: $player.hapticsEnabled) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Phản hồi rung (Haptics)")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AuraTheme.textPrimary)
-                        Text("Rung nhẹ khi chuyển chế độ hoặc thao tác điều khiển")
-                            .font(.caption)
-                            .foregroundStyle(AuraTheme.textSecondary)
-                    }
-                }
-                .tint(AuraTheme.accent)
-
-                Divider()
-                    .overlay(AuraTheme.cardBorder)
-
-                Stepper(value: $player.fadeOutSeconds, in: 10...120, step: 10) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Thời gian nhỏ dần khi hẹn giờ")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(AuraTheme.textPrimary)
-                            Text("Âm lượng giảm mượt trước khi tắt")
-                                .font(.caption)
-                                .foregroundStyle(AuraTheme.textSecondary)
-                        }
-
-                        Spacer(minLength: 8)
-
-                        Text("\(player.fadeOutSeconds)s")
-                            .font(.subheadline.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(AuraTheme.accentSecondary)
-                    }
-                }
-
-                Divider()
-                    .overlay(AuraTheme.cardBorder)
-
-                Button(role: .destructive) {
-                    showingClearHistoryAlert = true
-                } label: {
-                    HStack {
-                        Image(systemName: "trash")
-                            .font(.subheadline.weight(.semibold))
-                        Text("Xóa lịch sử nghe")
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                    }
-                    .foregroundStyle(AuraTheme.danger)
-                    .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-            }
-            .glassCard(cornerRadius: 20, padding: 16)
         }
     }
 }
@@ -310,12 +237,14 @@ private struct StatTile: View {
     let unit: String
     let label: String
 
+    @ScaledMetric(relativeTo: .subheadline) private var iconBox: CGFloat = 30
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
+                .frame(width: iconBox, height: iconBox)
                 .background(Circle().fill(tint.opacity(0.18)))
 
             HStack(alignment: .firstTextBaseline, spacing: 3) {
@@ -348,12 +277,14 @@ private struct SavedMixRow: View {
     let onSelect: () -> Void
     let onDelete: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var iconCircle: CGFloat = 44
+
     private var summaryText: String {
         let enabledCount = mix.layers.filter(\.isEnabled).count
         if mix.brainwave.isEnabled {
             return "\(enabledCount) lớp • \(mix.brainwave.band.displayName) \(AuraFormat.formatFrequency(mix.brainwave.frequencyHz))"
         }
-        return "\(enabledCount) lớp âm thanh tự nhiên"
+        return "\(enabledCount) lớp âm thanh"
     }
 
     var body: some View {
@@ -371,10 +302,10 @@ private struct SavedMixRow: View {
                                         endPoint: .bottomTrailing
                                     )
                             )
-                            .frame(width: 42, height: 42)
+                            .frame(width: iconCircle, height: iconCircle)
 
                         Image(systemName: mix.symbolName)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(Color.white)
                     }
 
@@ -404,19 +335,42 @@ private struct SavedMixRow: View {
 
                     Spacer(minLength: 4)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(mix.name)
+            .accessibilityHint("Nhấn đúp để phát")
+
+            Menu {
+                Button {
+                    onSelect()
+                } label: {
+                    Label("Phát", systemImage: "play.fill")
+                }
+
+                Button(role: .destructive, action: onDelete) {
+                    Label("Xóa bản phối", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AuraTheme.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Tùy chọn cho \(mix.name)")
+        }
+        .contextMenu {
+            Button {
+                onSelect()
+            } label: {
+                Label("Phát", systemImage: "play.fill")
+            }
 
             Button(role: .destructive, action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.subheadline)
-                    .foregroundStyle(AuraTheme.danger.opacity(0.88))
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(AuraTheme.danger.opacity(0.12)))
+                Label("Xóa bản phối", systemImage: "trash")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Xóa bản phối \(mix.name)")
         }
         .glassCard(
             cornerRadius: 18,

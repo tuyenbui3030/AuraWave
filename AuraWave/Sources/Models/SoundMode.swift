@@ -25,13 +25,13 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .sleep,
             title: "Ngủ sâu",
-            subtitle: "Sóng Delta dịu êm cùng tiếng mưa đêm giúp chìm vào giấc ngủ sâu",
+            subtitle: "Sóng Delta dịu êm cùng mưa rơi, gió nhẹ và tiếng ồn nâu giúp chìm vào giấc ngủ sâu",
             symbolName: "moon.stars.fill",
-            gradientHexes: ["1B1F4B", "3A2D7C"],
+            gradientHexes: ["1E1B4B", "4338CA"],
             defaultLayers: [
-                .rain: 0.65,
-                .brownNoise: 0.35,
-                .wind: 0.20
+                .rain: 0.55,
+                .brownNoise: 0.30,
+                .wind: 0.15
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,
@@ -50,13 +50,13 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .reading,
             title: "Đọc sách",
-            subtitle: "Sóng Alpha kết hợp lửa ấm và mưa nhẹ cho tâm trí thư thái",
+            subtitle: "Sóng Alpha cùng lửa trại, mưa nhẹ và đĩa than cho tâm trí thư thái",
             symbolName: "book.fill",
-            gradientHexes: ["1D3557", "2A6F7B"],
+            gradientHexes: ["7C2D12", "D97706"],
             defaultLayers: [
-                .fire: 0.45,
-                .rain: 0.35,
-                .pinkNoise: 0.15
+                .fire: 0.90,
+                .rain: 0.25,
+                .vinyl: 0.15
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,
@@ -75,13 +75,13 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .deepFocus,
             title: "Tập trung sâu",
-            subtitle: "Sóng Beta tăng cường sự tỉnh táo, giảm xao nhãng khi làm việc",
+            subtitle: "Sóng Beta cùng quán cà phê và mưa nhẹ giúp tỉnh táo, giảm xao nhãng",
             symbolName: "brain.head.profile",
-            gradientHexes: ["0F2C59", "2563EB"],
+            gradientHexes: ["0C4A6E", "0284C7"],
             defaultLayers: [
-                .pinkNoise: 0.45,
-                .rain: 0.30,
-                .stream: 0.25
+                .cafe: 0.40,
+                .rain: 0.25,
+                .pinkNoise: 0.20
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,
@@ -100,13 +100,13 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .meditation,
             title: "Thiền định",
-            subtitle: "Sóng Theta hài hòa cùng tiếng suối và rừng đêm dẫn lối chánh niệm",
+            subtitle: "Sóng Theta hài hòa cùng suối chảy, dế đêm và chuông gió dẫn lối chánh niệm",
             symbolName: "sparkles",
-            gradientHexes: ["2E1A47", "6D28D9"],
+            gradientHexes: ["4C1D95", "8B5CF6"],
             defaultLayers: [
-                .stream: 0.50,
-                .forest: 0.40,
-                .wind: 0.25
+                .river: 0.45,
+                .crickets: 0.30,
+                .chimes: 0.15
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,
@@ -125,13 +125,13 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .relax,
             title: "Thư giãn",
-            subtitle: "Sóng biển nhịp nhàng và tần số Alpha xua tan căng thẳng cuối ngày",
+            subtitle: "Sóng biển, gió qua tán cây và chim hót cùng tần số Alpha xua tan căng thẳng",
             symbolName: "leaf.fill",
-            gradientHexes: ["134E4A", "0D9488"],
+            gradientHexes: ["134E4A", "14B8A6"],
             defaultLayers: [
-                .waves: 0.60,
-                .wind: 0.30,
-                .forest: 0.25
+                .waves: 0.55,
+                .windTrees: 0.20,
+                .birds: 0.20
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,
@@ -150,13 +150,12 @@ struct SoundMode: Identifiable, Equatable {
         SoundMode(
             id: .powerNap,
             title: "Chợp mắt nhanh",
-            subtitle: "Nghỉ trưa 20 phút với sóng Theta phục hồi năng lượng tức thì",
+            subtitle: "Nghỉ trưa 20 phút với mưa bên cửa sổ và sóng Theta phục hồi năng lượng",
             symbolName: "moon.zzz.fill",
-            gradientHexes: ["312E81", "6366F1"],
+            gradientHexes: ["831843", "DB2777"],
             defaultLayers: [
-                .waves: 0.45,
-                .brownNoise: 0.40,
-                .wind: 0.20
+                .rainWindow: 0.45,
+                .brownNoise: 0.30
             ],
             defaultBrainwave: BrainwaveConfig(
                 isEnabled: true,

@@ -48,6 +48,7 @@ final class AudioPlayerViewModel: ObservableObject {
 
     // MARK: - Persistence & Preferences State
 
+    @Published var hasCompletedOnboarding: Bool
     @Published var savedMixes: [SavedMix]
     @Published var sessions: [ListeningSession]
     @Published var mixWithOtherApps: Bool {
@@ -131,6 +132,18 @@ final class AudioPlayerViewModel: ObservableObject {
         SoundMode.recommendedMode()
     }
 
+    /// Timer length (minutes) suggested by the active mode; 30 when unknown (also for saved mixes).
+    var recommendedTimerMinutes: Int {
+        activeMode.recommendedTimerMinutes ?? 30
+    }
+
+    // MARK: - Onboarding
+
+    func completeOnboarding() {
+        hasCompletedOnboarding = true
+        defaults.set(true, forKey: DefaultsKey.hasCompletedOnboarding)
+    }
+
     // MARK: - Private Dependencies & Internal Tracking
 
     private enum DefaultsKey {
@@ -139,6 +152,7 @@ final class AudioPlayerViewModel: ObservableObject {
         static let hapticsEnabled = "aurawave.settings.hapticsEnabled"
         static let fadeOutSeconds = "aurawave.settings.fadeOutSeconds"
         static let pomodoroSettings = "aurawave.settings.pomodoroSettings"
+        static let hasCompletedOnboarding = "aura.hasCompletedOnboarding"
     }
 
     private let storage: MixStorageService
@@ -211,6 +225,7 @@ final class AudioPlayerViewModel: ObservableObject {
         self.pomodoroCompletedRounds = 0
         self.pomodoroSettings = loadedPomodoroSettings
 
+        self.hasCompletedOnboarding = userDefaults.bool(forKey: DefaultsKey.hasCompletedOnboarding)
         self.savedMixes = storage.loadSavedMixes()
         self.sessions = storage.loadSessions()
         self.mixWithOtherApps = loadedMixWithOtherApps
@@ -438,6 +453,29 @@ final class AudioPlayerViewModel: ObservableObject {
         triggerImpact(.medium)
     }
 
+    func startRecommendedSleepTimer() {
+        if !isPlaying {
+            play()
+        }
+        startSleepTimer(minutes: recommendedTimerMinutes)
+    }
+
+    func extendSleepTimer(minutes: Int) {
+        let extra = max(1, minutes) * 60
+        guard isSleepTimerActive,
+              let total = sleepTimerTotalSeconds,
+              let remaining = sleepTimerRemainingSeconds else {
+            startSleepTimer(minutes: minutes)
+            return
+        }
+        sleepTimerTotalSeconds = total + extra
+        sleepTimerRemainingSeconds = remaining + extra
+        recomputeFadeMultiplier()
+        syncEngineParameters()
+        updateNowPlayingInfo()
+        triggerImpact(.light)
+    }
+
     func cancelSleepTimer() {
         sleepTimerTotalSeconds = nil
         sleepTimerRemainingSeconds = nil
@@ -536,9 +574,7 @@ final class AudioPlayerViewModel: ObservableObject {
             mix.layers.map { ($0.kind, $0) },
             uniquingKeysWith: { _, latest in latest }
         )
-        layers = SoundLayerKind.allCases.map { kind in
-            layerMap[kind] ?? SoundLayerState(kind: kind, isEnabled: false, volume: 0.4)
-        }
+        layers = AudioPlayerViewModel.normalizedLayers(Array(layerMap.values))
 
         var nextBrainwave = mix.brainwave
         preferredFrequencyMode = nextBrainwave.mode
@@ -964,12 +1000,24 @@ final class AudioPlayerViewModel: ObservableObject {
         )
     }
 
+    /// Returns every `SoundLayerKind` exactly once, in `allCases` order.
+    /// Missing kinds are added disabled at 0.5; duplicates keep the first entry.
+    static func normalizedLayers(_ input: [SoundLayerState]) -> [SoundLayerState] {
+        var byKind: [SoundLayerKind: SoundLayerState] = [:]
+        for state in input where byKind[state.kind] == nil {
+            byKind[state.kind] = state
+        }
+        return SoundLayerKind.allCases.map { kind in
+            byKind[kind] ?? SoundLayerState(kind: kind, isEnabled: false, volume: 0.5)
+        }
+    }
+
     private static func buildLayers(for mode: SoundMode) -> [SoundLayerState] {
         SoundLayerKind.allCases.map { kind in
             if let defaultVolume = mode.defaultLayers[kind] {
                 return SoundLayerState(kind: kind, isEnabled: true, volume: defaultVolume)
             }
-            return SoundLayerState(kind: kind, isEnabled: false, volume: 0.4)
+            return SoundLayerState(kind: kind, isEnabled: false, volume: 0.5)
         }
     }
 
